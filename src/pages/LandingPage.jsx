@@ -17,7 +17,7 @@ function LandingPage() {
         />
       </svg>
 
-      <div className="landing-content">
+      <main className="landing-content">
         <div className="landing-badge">Kävelypäiväkirja</div>
 
         <h1 className="landing-title">
@@ -42,7 +42,7 @@ function LandingPage() {
         <div className="landing-features">
           <div className="feature-card">
             <div className="feature-icon">📅</div>
-            <h3 className="feature-title">Merkitse päivä</h3>
+            <h2 className="feature-title">Merkitse päivä</h2>
             <p className="feature-text">
               Valitse päivä kalenterista ja syötä kilometrit kahden desimaalin
               tarkkuudella.
@@ -51,7 +51,7 @@ function LandingPage() {
 
           <div className="feature-card">
             <div className="feature-icon">📊</div>
-            <h3 className="feature-title">Näe kehityksesi</h3>
+            <h2 className="feature-title">Näe kehityksesi</h2>
             <p className="feature-text">
               Koonti päivä-, viikko-, kuukausi- ja vuositasolla samalla
               silmäyksellä.
@@ -60,7 +60,7 @@ function LandingPage() {
 
           <div className="feature-card">
             <div className="feature-icon">🏆</div>
-            <h3 className="feature-title">Kerää palkintoja</h3>
+            <h2 className="feature-title">Kerää palkintoja</h2>
             <p className="feature-text">
               Saavuta virstanpylväitä matkan varrella ja pidä motivaatio
               korkealla.
@@ -93,7 +93,7 @@ function LandingPage() {
             </div>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
