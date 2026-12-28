@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import Flatpickr from 'react-flatpickr';
 import { Finnish } from 'flatpickr/dist/l10n/fi.js';
 import 'flatpickr/dist/flatpickr.min.css';
 import apiFetch from '../api/apiClient.js';
+import Palkinto from '../components/Palkinto.jsx';
 import './DiaryPage.css';
 
 // Muotoilee päivämäärän muotoon VVVV-KK-PP paikallisesta ajasta
@@ -30,6 +31,8 @@ function DiaryPage() {
   const [virhe, setVirhe] = useState('');
   const [ilmoitus, setIlmoitus] = useState('');
   const [tallennetaan, setTallennetaan] = useState(false);
+  const [jakso, setJakso] = useState('nyt');
+  const koontiRata = useRef(null);
   const navigate = useNavigate();
 
   // Haetaan käyttäjän tiedot ja merkinnät sivun latautuessa
@@ -143,6 +146,53 @@ function DiaryPage() {
     }
   }
 
+  // Vierittää koonnin valittuun jaksoon
+  function vaihdaJakso(uusiJakso) {
+    const rata = koontiRata.current;
+
+    rata.scrollTo({
+      left: uusiJakso === 'edelliset' ? rata.scrollWidth : 0,
+      behavior: 'smooth'
+    });
+  }
+
+  // Päivittää valitun jakson vierityksen mukaan, toimii myös pyyhkäisyllä
+  function kasitteleKoontiVieritys(e) {
+    const { scrollLeft, clientWidth } = e.currentTarget;
+    setJakso(scrollLeft > clientWidth / 2 ? 'edelliset' : 'nyt');
+  }
+
+  // Koonnin sivut, joiden välillä vaihdetaan valitsimella tai pyyhkäisemällä
+  const koontiSivut = [];
+
+  if (koonnit) {
+    koontiSivut.push({
+      jakso: 'nyt',
+      ruudut: [
+        { nimi: 'Tänään', km: koonnit.paiva },
+        { nimi: 'Tämä viikko', km: koonnit.viikko },
+        { nimi: 'Tämä kuukausi', km: koonnit.kuukausi },
+        { nimi: 'Tämä vuosi', km: koonnit.vuosi }
+      ]
+    });
+  }
+
+  if (koonnit?.edelliset) {
+    koontiSivut.push({
+      jakso: 'edelliset',
+      ruudut: [
+        { nimi: 'Eilen', km: koonnit.edelliset.paiva },
+        { nimi: 'Viime viikko', km: koonnit.edelliset.viikko },
+        { nimi: 'Viime kuukausi', km: koonnit.edelliset.kuukausi },
+        { nimi: 'Viime vuosi', km: koonnit.edelliset.vuosi }
+      ]
+    });
+  }
+
+  // Keskiarvot vaihtuvat saman valitsimen mukaan
+  const naytettavatKeskiarvot = jakso === 'edelliset' ? keskiarvot?.edelliset : keskiarvot;
+  const jaksonAlku = jakso === 'edelliset' ? 'Viime' : 'Tämä';
+
   // Seuraava avaamaton palkinto edistymispalkkia varten
   const seuraavaPalkinto = palkinnot.find((p) => !p.avattu);
   const edistyminen = seuraavaPalkinto && koonnit
@@ -150,8 +200,13 @@ function DiaryPage() {
     : 100;
 
   // Suurin keskiarvo, jonka mukaan palkkien leveydet suhteutetaan
-  const suurinKeskiarvo = keskiarvot
-    ? Math.max(keskiarvot.viikko, keskiarvot.kuukausi, keskiarvot.vuosi, 0.01)
+  const suurinKeskiarvo = naytettavatKeskiarvot
+    ? Math.max(
+      naytettavatKeskiarvot.viikko,
+      naytettavatKeskiarvot.kuukausi,
+      naytettavatKeskiarvot.vuosi,
+      0.01
+    )
     : 0.01;
 
   return (
@@ -305,7 +360,30 @@ function DiaryPage() {
           {/* Oikea palsta, koonnit, keskiarvot ja palkinnot */}
           <section className="diary-column">
             <div className="diary-card diary-card-highlight">
-              <h2 className="card-title">Koonti</h2>
+              <div className="card-head">
+                <h2 className="card-title">Koonti</h2>
+
+                {koonnit?.edelliset && (
+                  <div className="period-switch" role="group" aria-label="Koonnin jakso">
+                    <button
+                      type="button"
+                      className="period-button"
+                      aria-pressed={jakso === 'nyt'}
+                      onClick={() => vaihdaJakso('nyt')}
+                    >
+                      Nyt
+                    </button>
+                    <button
+                      type="button"
+                      className="period-button"
+                      aria-pressed={jakso === 'edelliset'}
+                      onClick={() => vaihdaJakso('edelliset')}
+                    >
+                      Edelliset
+                    </button>
+                  </div>
+                )}
+              </div>
 
               {koonnit && (
                 <>
@@ -318,38 +396,25 @@ function DiaryPage() {
                     </span>
                   </div>
 
-                  <div className="summary-grid">
-                    <div className="summary-item">
-                      <span className="summary-label">Tänään</span>
-                      <span className="summary-value">
-                        {muotoileKm(koonnit.paiva)}
-                        <span className="summary-unit">km</span>
-                      </span>
-                    </div>
-
-                    <div className="summary-item">
-                      <span className="summary-label">Tämä viikko</span>
-                      <span className="summary-value">
-                        {muotoileKm(koonnit.viikko)}
-                        <span className="summary-unit">km</span>
-                      </span>
-                    </div>
-
-                    <div className="summary-item">
-                      <span className="summary-label">Tämä kuukausi</span>
-                      <span className="summary-value">
-                        {muotoileKm(koonnit.kuukausi)}
-                        <span className="summary-unit">km</span>
-                      </span>
-                    </div>
-
-                    <div className="summary-item">
-                      <span className="summary-label">Tämä vuosi</span>
-                      <span className="summary-value">
-                        {muotoileKm(koonnit.vuosi)}
-                        <span className="summary-unit">km</span>
-                      </span>
-                    </div>
+                  {/* Kokonaislukema pysyy paikallaan, vain ruudukko vierii sivusuunnassa */}
+                  <div
+                    className="summary-track"
+                    ref={koontiRata}
+                    onScroll={kasitteleKoontiVieritys}
+                  >
+                    {koontiSivut.map((sivu) => (
+                      <div key={sivu.jakso} className="summary-grid">
+                        {sivu.ruudut.map((ruutu) => (
+                          <div key={ruutu.nimi} className="summary-item">
+                            <span className="summary-label">{ruutu.nimi}</span>
+                            <span className="summary-value">
+                              {muotoileKm(ruutu.km)}
+                              <span className="summary-unit">km</span>
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ))}
                   </div>
                 </>
               )}
@@ -358,50 +423,50 @@ function DiaryPage() {
             <div className="diary-card">
               <h2 className="card-title">Päivittäinen keskiarvo</h2>
 
-              {keskiarvot && (
+              {naytettavatKeskiarvot && (
                 <div className="average-list">
                   <div className="average-row">
-                    <span className="average-label">Tämä viikko</span>
+                    <span className="average-label">{jaksonAlku} viikko</span>
                     <div className="average-bar">
                       <div
                         className="average-fill average-fill-week"
                         style={{
-                          width: `${(keskiarvot.viikko / suurinKeskiarvo) * 100}%`
+                          width: `${(naytettavatKeskiarvot.viikko / suurinKeskiarvo) * 100}%`
                         }}
                       />
                     </div>
                     <span className="average-value">
-                      {muotoileKm(keskiarvot.viikko)} km
+                      {muotoileKm(naytettavatKeskiarvot.viikko)} km
                     </span>
                   </div>
 
                   <div className="average-row">
-                    <span className="average-label">Tämä kuukausi</span>
+                    <span className="average-label">{jaksonAlku} kuukausi</span>
                     <div className="average-bar">
                       <div
                         className="average-fill average-fill-month"
                         style={{
-                          width: `${(keskiarvot.kuukausi / suurinKeskiarvo) * 100}%`
+                          width: `${(naytettavatKeskiarvot.kuukausi / suurinKeskiarvo) * 100}%`
                         }}
                       />
                     </div>
                     <span className="average-value">
-                      {muotoileKm(keskiarvot.kuukausi)} km
+                      {muotoileKm(naytettavatKeskiarvot.kuukausi)} km
                     </span>
                   </div>
 
                   <div className="average-row">
-                    <span className="average-label">Tämä vuosi</span>
+                    <span className="average-label">{jaksonAlku} vuosi</span>
                     <div className="average-bar">
                       <div
                         className="average-fill average-fill-year"
                         style={{
-                          width: `${(keskiarvot.vuosi / suurinKeskiarvo) * 100}%`
+                          width: `${(naytettavatKeskiarvot.vuosi / suurinKeskiarvo) * 100}%`
                         }}
                       />
                     </div>
                     <span className="average-value">
-                      {muotoileKm(keskiarvot.vuosi)} km
+                      {muotoileKm(naytettavatKeskiarvot.vuosi)} km
                     </span>
                   </div>
                 </div>
@@ -409,43 +474,36 @@ function DiaryPage() {
             </div>
 
             <div className="diary-card">
-              <h2 className="card-title">Palkinnot</h2>
+              <div className="card-head">
+                <h2 className="card-title">Palkinnot</h2>
+
+                {seuraavaPalkinto && koonnit && (
+                  <span className="progress-text">
+                    Seuraava {seuraavaPalkinto.raja} km, vielä{' '}
+                    {muotoileKm(
+                      Math.max(0, seuraavaPalkinto.raja - koonnit.yhteensa)
+                    )}{' '}
+                    km
+                  </span>
+                )}
+              </div>
 
               {seuraavaPalkinto && koonnit && (
-                <div className="progress-wrap">
-                  <div className="progress-text">
-                    <span>Seuraava: {seuraavaPalkinto.raja} km</span>
-                    <span>
-                      {muotoileKm(
-                        Math.max(0, seuraavaPalkinto.raja - koonnit.yhteensa)
-                      )}{' '}
-                      km jäljellä
-                    </span>
-                  </div>
-                  <div className="progress-bar">
-                    <div
-                      className="progress-fill"
-                      style={{ width: `${edistyminen}%` }}
-                    />
-                  </div>
+                <div className="progress-bar">
+                  <div
+                    className="progress-fill"
+                    style={{ width: `${edistyminen}%` }}
+                  />
                 </div>
               )}
 
               <div className="trophy-grid">
                 {palkinnot.map((palkinto) => (
-                  <div
+                  <Palkinto
                     key={palkinto.raja}
-                    className={
-                      palkinto.avattu
-                        ? 'trophy-item trophy-item-unlocked'
-                        : 'trophy-item'
-                    }
-                  >
-                    <span className="trophy-icon">
-                      {palkinto.avattu ? '🏆' : '🔒'}
-                    </span>
-                    <span className="trophy-value">{palkinto.raja} km</span>
-                  </div>
+                    raja={palkinto.raja}
+                    avattu={palkinto.avattu}
+                  />
                 ))}
               </div>
             </div>
