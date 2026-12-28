@@ -585,7 +585,7 @@
   background: var(--reuna-himmea);
   border-radius: var(--pyoristys-pilleri);
   overflow: hidden;
-  margin-bottom: 0.6rem;
+  margin: -0.35rem 0 0.5rem;
 }
 
 .progress-fill {
@@ -611,7 +611,7 @@
   background: var(--pinta-heikko);
   border: 1px solid var(--reuna-himmea);
   border-radius: 0.8rem;
-  padding: 0.3rem 0.2rem;
+  padding: 0.2rem;
   transition: border-color 0.3s ease, transform 0.3s ease;
 }
 
