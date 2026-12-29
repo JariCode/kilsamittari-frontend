@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import Flatpickr from 'react-flatpickr';
 import { Finnish } from 'flatpickr/dist/l10n/fi.js';
@@ -6,6 +6,16 @@ import 'flatpickr/dist/flatpickr.min.css';
 import apiFetch from '../api/apiClient.js';
 import Palkinto from '../components/Palkinto.jsx';
 import './DiaryPage.css';
+
+// Päivityshaun aikaraja, palvelin voi herätä lepotilasta hitaasti
+const HAUN_AIKARAJA = 75000;
+// Lyhin väli taustahakujen välillä, kun sovellukseen palataan
+const PALUUN_VALI = 30000;
+// Vedon suunta päätellään vasta tämän matkan jälkeen, jotta napautus ei häiriinny
+const VEDON_ALKU = 5;
+// Latausmerkin matka, josta haku käynnistyy, ja matkan yläraja
+const VEDON_RAJA = 60;
+const VEDON_ENIMMAIS = 80;
 
 // Muotoilee päivämäärän muotoon VVVV-KK-PP paikallisesta ajasta
 function muotoilePaiva(pvm) {
@@ -18,6 +28,130 @@ function muotoilePaiva(pvm) {
 // Muotoilee kilometrit suomalaiseen muotoon pilkulla
 function muotoileKm(luku) {
   return luku.toFixed(2).replace('.', ',');
+}
+
+// Kertoo, onko sivu auki asennettuna sovelluksena
+function onAsennettu() {
+  return window.matchMedia('(display-mode: standalone)').matches;
+}
+
+// Kertoo, voiko kosketuksesta alkaa sivun päivittävä veto
+function voiVetaa(kohde) {
+  return window.scrollY <= 0
+    && !document.querySelector('.flatpickr-calendar.open')
+    && !kohde.closest('input, textarea, select')
+    && !(kohde.closest('.entry-list')?.scrollTop > 0);
+}
+
+// Päivittää tiedot, kun asennetussa sovelluksessa vedetään sivua alas
+// Oma komponentti, jotta veto ei piirrä koko päiväkirjaa uudelleen
+function VetoPaivitys({ alue, paivita }) {
+  const [matka, setMatka] = useState(0);
+  const [haetaan, setHaetaan] = useState(false);
+
+  useEffect(() => {
+    if (!onAsennettu()) {
+      return undefined;
+    }
+
+    const elementti = alue.current;
+    let alku = null;
+    let vedetaan = false;
+    let vedettyMatka = 0;
+    let hakuKesken = false;
+
+    function nollaa() {
+      alku = null;
+      vedetaan = false;
+      vedettyMatka = 0;
+      setMatka(0);
+    }
+
+    function aloita(e) {
+      nollaa();
+
+      if (!hakuKesken && e.touches.length === 1 && voiVetaa(e.target)) {
+        alku = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      }
+    }
+
+    function liiku(e) {
+      if (!alku) {
+        return;
+      }
+
+      const sivuun = Math.abs(e.touches[0].clientX - alku.x);
+      const alas = e.touches[0].clientY - alku.y;
+
+      if (!vedetaan) {
+        if (Math.max(sivuun, Math.abs(alas)) < VEDON_ALKU) {
+          return;
+        }
+
+        // Muu liike kuin veto alas jätetään tavalliseksi vieritykseksi
+        if (alas <= sivuun || window.scrollY > 0 || !e.cancelable) {
+          nollaa();
+          return;
+        }
+
+        vedetaan = true;
+      }
+
+      if (e.cancelable) {
+        e.preventDefault();
+      }
+
+      vedettyMatka = Math.min(VEDON_ENIMMAIS, Math.max(0, alas / 2));
+      setMatka(vedettyMatka);
+    }
+
+    async function paata() {
+      const haetaanNyt = vedetaan && vedettyMatka >= VEDON_RAJA;
+      nollaa();
+
+      if (!haetaanNyt) {
+        return;
+      }
+
+      hakuKesken = true;
+      setHaetaan(true);
+      await paivita();
+      hakuKesken = false;
+      setHaetaan(false);
+    }
+
+    elementti.addEventListener('touchstart', aloita, { passive: true });
+    // Ei passiivinen, jotta selaimen oma vieritys voidaan estää vedon ajaksi
+    elementti.addEventListener('touchmove', liiku, { passive: false });
+    elementti.addEventListener('touchend', paata);
+    elementti.addEventListener('touchcancel', nollaa);
+
+    return () => {
+      elementti.removeEventListener('touchstart', aloita);
+      elementti.removeEventListener('touchmove', liiku);
+      elementti.removeEventListener('touchend', paata);
+      elementti.removeEventListener('touchcancel', nollaa);
+    };
+  }, [alue, paivita]);
+
+  if (!haetaan && matka === 0) {
+    return null;
+  }
+
+  return (
+    <div
+      className={`diary-refresh${haetaan ? '' : ' diary-refresh-pull'}`}
+      style={haetaan ? undefined : {
+        opacity: Math.min(1, matka / VEDON_RAJA),
+        transform: `translateY(${matka - VEDON_RAJA}px)`
+      }}
+      role="status"
+      aria-label={haetaan ? 'Päivitetään tietoja' : undefined}
+    >
+      {/* Sama latausrengas kuin suojatuilla reiteillä */}
+      <div className="route-spinner" />
+    </div>
+  );
 }
 
 function DiaryPage() {
@@ -33,7 +167,80 @@ function DiaryPage() {
   const [tallennetaan, setTallennetaan] = useState(false);
   const [jakso, setJakso] = useState('nyt');
   const koontiRata = useRef(null);
+  const sivuRef = useRef(null);
+  // Hakujen järjestysnumerot, joilla vanhentunut vastaus tunnistetaan
+  const viimeisinHaku = useRef(0);
+  const naytettyHaku = useRef(0);
+  // Kesken oleva päivityshaku, jotta samanaikaisia ei synny
+  const paivitysHaku = useRef(null);
   const navigate = useNavigate();
+
+  // Hakee tuoreet tiedot palvelimelta
+  const paivitaTiedot = useCallback(async (asetukset) => {
+    viimeisinHaku.current += 1;
+    const numero = viimeisinHaku.current;
+    let dataVastaus;
+
+    try {
+      dataVastaus = await apiFetch('/api/walks', asetukset);
+    } catch (err) {
+      // Virheellä ei ole väliä, jos uudempi haku on jo onnistunut
+      if (numero < naytettyHaku.current) {
+        return;
+      }
+
+      throw err;
+    }
+
+    // Vanhentunut vastaus ei saa korvata tallennuksen tai poiston jälkeen haettuja tietoja
+    if (numero < naytettyHaku.current) {
+      return;
+    }
+
+    naytettyHaku.current = numero;
+    setMerkinnat(dataVastaus.merkinnat);
+    setKoonnit(dataVastaus.koonnit);
+    setKeskiarvot(dataVastaus.keskiarvot);
+    setPalkinnot(dataVastaus.palkinnot);
+  }, []);
+
+  // Hakee tiedot aikarajalla, kesken olevaa hakua odotetaan uuden aloittamisen sijaan
+  const haePaivitys = useCallback(() => {
+    async function hae() {
+      const keskeytys = new AbortController();
+      const ajastin = setTimeout(() => keskeytys.abort(), HAUN_AIKARAJA);
+
+      try {
+        await paivitaTiedot({ signal: keskeytys.signal });
+      } catch (err) {
+        if (keskeytys.signal.aborted) {
+          throw new Error('Palvelin ei vastannut ajoissa. Yritä uudelleen.', { cause: err });
+        }
+
+        throw err;
+      } finally {
+        clearTimeout(ajastin);
+        paivitysHaku.current = null;
+      }
+    }
+
+    if (!paivitysHaku.current) {
+      paivitysHaku.current = hae();
+    }
+
+    return paivitysHaku.current;
+  }, [paivitaTiedot]);
+
+  // Hakee tiedot, kun sivua vedetään alas
+  const paivitaVedolla = useCallback(async () => {
+    setVirhe('');
+
+    try {
+      await haePaivitys();
+    } catch (err) {
+      setVirhe(err.message);
+    }
+  }, [haePaivitys]);
 
   // Haetaan käyttäjän tiedot ja merkinnät sivun latautuessa
   useEffect(() => {
@@ -42,27 +249,41 @@ function DiaryPage() {
         const kayttajaVastaus = await apiFetch('/api/auth/me');
         setKayttaja(kayttajaVastaus.user);
 
-        const dataVastaus = await apiFetch('/api/walks');
-        setMerkinnat(dataVastaus.merkinnat);
-        setKoonnit(dataVastaus.koonnit);
-        setKeskiarvot(dataVastaus.keskiarvot);
-        setPalkinnot(dataVastaus.palkinnot);
+        await haePaivitys();
       } catch (err) {
         setVirhe(err.message);
       }
     }
 
     haeTiedot();
-  }, []);
+  }, [haePaivitys]);
 
-  // Hakee tuoreet tiedot palvelimelta
-  async function paivitaTiedot() {
-    const dataVastaus = await apiFetch('/api/walks');
-    setMerkinnat(dataVastaus.merkinnat);
-    setKoonnit(dataVastaus.koonnit);
-    setKeskiarvot(dataVastaus.keskiarvot);
-    setPalkinnot(dataVastaus.palkinnot);
-  }
+  // Haetaan tiedot taustalla, kun asennettuun sovellukseen palataan
+  useEffect(() => {
+    if (!onAsennettu()) {
+      return undefined;
+    }
+
+    let edellinenHaku = 0;
+
+    function kasittelePaluu() {
+      if (
+        document.visibilityState !== 'visible'
+        || !navigator.onLine
+        || Date.now() - edellinenHaku < PALUUN_VALI
+      ) {
+        return;
+      }
+
+      edellinenHaku = Date.now();
+      // Taustahaun virhettä ei näytetä, vanhat tiedot jäävät näkyviin
+      haePaivitys().catch(() => {});
+    }
+
+    document.addEventListener('visibilitychange', kasittelePaluu);
+
+    return () => document.removeEventListener('visibilitychange', kasittelePaluu);
+  }, [haePaivitys]);
 
   // Päivittää syöttökentän arvon ja sallii vain numerot, pilkun ja pisteen
   function kasitteleKmMuutos(e) {
@@ -209,8 +430,29 @@ function DiaryPage() {
     )
     : 0.01;
 
+  // Kalenteri luodaan uudelleen vain, kun valittu tai kuluva päivä vaihtuu
+  // Muuten tietojen päivittyminen sulkisi avoimen kalenterin
+  const tanaan = muotoilePaiva(new Date());
+  const kalenteri = useMemo(() => (
+    <Flatpickr
+      key={tanaan}
+      value={valittuPaiva}
+      onChange={([pvm]) => setValittuPaiva(pvm)}
+      options={{
+        locale: Finnish,
+        dateFormat: 'd.m.Y',
+        maxDate: 'today',
+        disableMobile: true
+      }}
+      className="entry-input"
+      placeholder="Valitse päivä"
+    />
+  ), [valittuPaiva, tanaan]);
+
   return (
-    <div className="diary">
+    <div className="diary" ref={sivuRef}>
+      <VetoPaivitys alue={sivuRef} paivita={paivitaVedolla} />
+
       {/* Taustan hehkut */}
       <div className="diary-glow diary-glow-1" />
       <div className="diary-glow diary-glow-2" />
@@ -249,18 +491,7 @@ function DiaryPage() {
               <form onSubmit={tallenna} className="entry-form">
                 <label className="entry-label">
                 Päivämäärä
-                <Flatpickr
-                  value={valittuPaiva}
-                  onChange={([pvm]) => setValittuPaiva(pvm)}
-                  options={{
-                    locale: Finnish,
-                    dateFormat: 'd.m.Y',
-                    maxDate: 'today',
-                    disableMobile: true
-                  }}
-                  className="entry-input"
-                  placeholder="Valitse päivä"
-                />
+                {kalenteri}
               </label>
                 <label className="entry-label">
                   Kilometrit
