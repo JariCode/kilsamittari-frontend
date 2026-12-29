@@ -135,10 +135,6 @@ function LoginPage() {
           </button>
         </form>
 
-        <p className="auth-switch">
-          Ei vielä tiliä? <Link to="/rekisteroidy">Rekisteröidy tästä</Link>
-        </p>
-
         <p className="legal-links">
           <button type="button" onClick={() => setAvoinLaki('terms')}>
             Käyttöehdot

@@ -336,6 +336,54 @@
   white-space: nowrap;
 }
 
+/* Kutsut */
+.admin-role-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.admin-invite-box {
+  margin-top: 1rem;
+}
+
+.admin-invite-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* Linkki on pitkä, joten kenttä saa koko rivin leveyden */
+.admin-invite-input {
+  min-width: 0;
+  max-width: none;
+}
+
+.admin-invite-note {
+  color: var(--vari-teksti-harmaa);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  margin-top: 0.6rem;
+}
+
+.admin-invite-error {
+  color: var(--vari-vaara);
+  font-size: 0.85rem;
+  margin-top: 0.6rem;
+}
+
+.admin-invite-subtitle {
+  color: var(--vari-teksti-himmea);
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin: 1.5rem 0 0.75rem;
+}
+
+.admin-invite-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+
 /* Ei käyttöoikeutta -näkymä */
 .admin-noaccess {
   position: relative;
@@ -483,6 +531,17 @@
 
   .admin-row-actions {
     flex-direction: column;
+  }
+
+  /* Kopiointinappi linkkikentän alle */
+  .admin-invite-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-invite-input {
+    flex: none;
+    width: 100%;
   }
 }
 

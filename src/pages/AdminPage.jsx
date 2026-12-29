@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useHref, useNavigate, Link } from 'react-router-dom';
 import apiFetch from '../api/apiClient.js';
 import './AdminPage.css';
 
@@ -60,6 +60,10 @@ function lokiTeksti(loki) {
       return `${loki.actorUsername} poisti käyttäjän ${loki.targetUsername}`;
     case 'delete_self':
       return `${loki.actorUsername} poisti oman tilinsä`;
+    case 'invite_create':
+      return `Kutsu luotu (${loki.actorUsername})`;
+    case 'invite_cancel':
+      return `Kutsu peruttu (${loki.actorUsername})`;
     default:
       return loki.action;
   }
@@ -108,6 +112,22 @@ function AdminPage() {
   // Vahvistusta odottava roolin muutos, säilyttää kohteen tiedot
   const [rooliKohde, setRooliKohde] = useState(null);
 
+  // Avoimet kutsut
+  const [kutsut, setKutsut] = useState([]);
+
+  // Juuri luotu kutsu, linkki on vain muistissa ja katoaa sivulta poistuttaessa
+  const [uusiKutsu, setUusiKutsu] = useState(null);
+  const [luodaanKutsua, setLuodaanKutsua] = useState(false);
+  const [linkkiKopioitu, setLinkkiKopioitu] = useState(false);
+  const [kopiointiVirhe, setKopiointiVirhe] = useState('');
+  const linkkiKentta = useRef(null);
+
+  // Vahvistusta odottava kutsun peruminen
+  const [kutsuKohde, setKutsuKohde] = useState(null);
+
+  // Rekisteröintisivun polku, sisältää sovelluksen base-polun
+  const rekisterointiPolku = useHref('/rekisteroidy');
+
   // Haetaan omat tiedot, käyttäjät ja loki sivun latautuessa
   useEffect(() => {
     async function haeTiedot() {
@@ -130,13 +150,16 @@ function AdminPage() {
     haeTiedot();
   }, []);
 
-  // Hakee tuoreen käyttäjälistan ja lokin
+  // Hakee tuoreen käyttäjälistan, lokin ja avoimet kutsut
   async function paivitaLista() {
     const kayttajaVastaus = await apiFetch('/api/admin/users');
     setKayttajat(kayttajaVastaus.users);
 
     const lokiVastaus = await apiFetch('/api/admin/logs');
     setLokit(lokiVastaus.logs);
+
+    const kutsuVastaus = await apiFetch('/api/admin/invites');
+    setKutsut(kutsuVastaus.invites);
   }
 
   // Näyttää ilmoituksen hetken
@@ -181,6 +204,66 @@ function AdminPage() {
     } catch (err) {
       setVirhe(err.message);
       setPoistoKohde(null);
+    }
+  }
+
+  // Luo uuden kutsun ja näyttää sen linkin
+  async function luoKutsu() {
+    setVirhe('');
+    setKopiointiVirhe('');
+    setLinkkiKopioitu(false);
+    setLuodaanKutsua(true);
+
+    try {
+      const vastaus = await apiFetch('/api/admin/invites', { method: 'POST' });
+
+      // Linkki talteen ennen listan päivitystä, koska koodin saa vain kerran
+      setUusiKutsu({
+        id: vastaus.invite._id,
+        linkki: `${window.location.origin}${rekisterointiPolku}#kutsu=${vastaus.inviteCode}`
+      });
+
+      await paivitaLista();
+    } catch (err) {
+      setVirhe(err.message);
+    } finally {
+      setLuodaanKutsua(false);
+    }
+  }
+
+  // Kopioi kutsulinkin leikepöydälle
+  async function kopioiLinkki() {
+    setKopiointiVirhe('');
+
+    try {
+      await navigator.clipboard.writeText(uusiKutsu.linkki);
+      setLinkkiKopioitu(true);
+      setTimeout(() => setLinkkiKopioitu(false), 2000);
+    } catch {
+      // Valitaan linkki valmiiksi, jotta sen voi kopioida käsin
+      linkkiKentta.current?.focus();
+      linkkiKentta.current?.select();
+      setKopiointiVirhe('Kopiointi ei onnistunut, kopioi linkki kentästä käsin');
+    }
+  }
+
+  // Peruu kutsun vahvistuksen jälkeen
+  async function peruKutsu(id) {
+    setVirhe('');
+
+    try {
+      await apiFetch(`/api/admin/invites/${id}`, { method: 'DELETE' });
+
+      setKutsuKohde(null);
+
+      // Perutun kutsun linkkiä ei enää näytetä
+      setUusiKutsu((nykyinen) => (nykyinen?.id === id ? null : nykyinen));
+
+      await paivitaLista();
+      nayta('Kutsu peruttu');
+    } catch (err) {
+      setVirhe(err.message);
+      setKutsuKohde(null);
     }
   }
 
@@ -262,6 +345,80 @@ function AdminPage() {
 
         {ilmoitus && <div className="admin-success">{ilmoitus}</div>}
         {virhe && <div className="admin-error">{virhe}</div>}
+
+        {/* Kutsut */}
+        <div className="admin-card">
+          <h2 className="admin-card-title">Kutsut</h2>
+
+          <button
+            type="button"
+            className="admin-role-btn"
+            onClick={luoKutsu}
+            disabled={luodaanKutsua}
+          >
+            {luodaanKutsua ? 'Luodaan...' : 'Luo kutsu'}
+          </button>
+
+          {uusiKutsu && (
+            <div className="admin-invite-box">
+              <div className="admin-invite-row">
+                <input
+                  ref={linkkiKentta}
+                  type="text"
+                  value={uusiKutsu.linkki}
+                  onFocus={(e) => e.target.select()}
+                  className="admin-filter-input admin-invite-input"
+                  aria-label="Kutsulinkki"
+                  readOnly
+                />
+                <button
+                  type="button"
+                  className="admin-role-btn"
+                  onClick={kopioiLinkki}
+                >
+                  {linkkiKopioitu ? 'Kopioitu' : 'Kopioi linkki'}
+                </button>
+              </div>
+              {kopiointiVirhe && (
+                <p className="admin-invite-error" role="alert">
+                  {kopiointiVirhe}
+                </p>
+              )}
+              <p className="admin-invite-note">
+                Linkki näytetään vain kerran. Se on voimassa 24 tuntia ja
+                toimii yhden kerran.
+              </p>
+            </div>
+          )}
+
+          <h3 className="admin-invite-subtitle">Avoimet kutsut</h3>
+
+          {kutsut.length === 0 ? (
+            <p className="admin-empty">Ei avoimia kutsuja.</p>
+          ) : (
+            <ul className="admin-log-list">
+              {kutsut.map((kutsu) => (
+                <li key={kutsu._id} className="admin-log-item">
+                  <div className="admin-invite-times">
+                    <span className="admin-log-text">
+                      Luotu {muotoileAika(kutsu.createdAt)}
+                    </span>
+                    <span className="admin-log-text">
+                      Vanhenee {muotoileAika(kutsu.expiresAt)}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="admin-delete-btn"
+                    onClick={() => setKutsuKohde(kutsu)}
+                  >
+                    Peru
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
 
         {/* Suodatus */}
         <div className="admin-filter">
@@ -408,6 +565,34 @@ function AdminPage() {
                 onClick={() => poistaKayttaja(poistoKohde._id)}
               >
                 Poista lopullisesti
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Kutsun perumisen vahvistus */}
+      {kutsuKohde && (
+        <div className="admin-modal-overlay">
+          <div className="admin-modal">
+            <h3 className="admin-modal-title">Peru kutsu</h3>
+            <p className="admin-modal-text">
+              Haluatko varmasti perua kutsun, joka on luotu{' '}
+              {muotoileAika(kutsuKohde.createdAt)}? Sen linkki lakkaa
+              toimimasta.
+            </p>
+            <div className="admin-modal-actions">
+              <button
+                className="admin-modal-cancel"
+                onClick={() => setKutsuKohde(null)}
+              >
+                Peruuta
+              </button>
+              <button
+                className="admin-modal-confirm"
+                onClick={() => peruKutsu(kutsuKohde._id)}
+              >
+                Peru kutsu
               </button>
             </div>
           </div>

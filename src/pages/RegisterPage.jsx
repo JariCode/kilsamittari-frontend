@@ -1,9 +1,15 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import apiFetch from '../api/apiClient.js';
 import TermsModal from '../components/TermsModal.jsx';
 import PrivacyModal from '../components/PrivacyModal.jsx';
 import './AuthPage.css';
+
+// Lukee kutsukoodin osoitteen risuaidan jälkeisestä osasta (#kutsu=koodi)
+// Tämä osa ei lähde palvelimelle, joten koodi ei päädy lokeihin
+function lueKutsukoodi(hash) {
+  return new URLSearchParams(hash.slice(1)).get('kutsu') || '';
+}
 
 function RegisterPage() {
   const [username, setUsername] = useState('');
@@ -13,7 +19,13 @@ function RegisterPage() {
   const [loading, setLoading] = useState(false);
   // Kumpi laki-ikkuna on auki, tai null jos molemmat kiinni
   const [avoinLaki, setAvoinLaki] = useState(null);
+  // Tili on luotu, mutta automaattinen kirjautuminen ei onnistunut
+  const [tiliLuotu, setTiliLuotu] = useState(false);
   const navigate = useNavigate();
+  const { hash } = useLocation();
+
+  // Koodi luetaan suoraan osoitteesta, sitä ei tallenneta mihinkään
+  const kutsukoodi = lueKutsukoodi(hash);
 
   // Lomakkeen lähetys
   async function handleSubmit(e) {
@@ -25,17 +37,23 @@ function RegisterPage() {
       // Luodaan tili
       await apiFetch('/api/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ username, password })
+        body: JSON.stringify({ username, password, inviteCode: kutsukoodi })
       });
 
-      // Kirjataan käyttäjä heti sisään samoilla tunnuksilla
-      await apiFetch('/api/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ username, password })
-      });
+      try {
+        // Kirjataan käyttäjä heti sisään samoilla tunnuksilla
+        await apiFetch('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ username, password })
+        });
+      } catch {
+        // Kutsu on jo käytetty, joten lomaketta ei voi lähettää uudelleen
+        setTiliLuotu(true);
+        return;
+      }
 
-      // Siirrytään suoraan päiväkirjaan
-      navigate('/paivakirja');
+      // Siirrytään suoraan päiväkirjaan, käytetty kutsulinkki ei jää historiaan
+      navigate('/paivakirja', { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -63,95 +81,114 @@ function RegisterPage() {
           Kilsa<span className="auth-logo-accent">mittari</span>
         </Link>
 
-        <h1 className="auth-title">Luo tili</h1>
-        <p className="auth-subtitle">Aloita matkasi ja seuraa kävelyjäsi</p>
+        {tiliLuotu ? (
+          <>
+            <h1 className="auth-title">Tili on luotu</h1>
+            <p className="auth-switch">
+              <Link to="/kirjaudu" replace>Kirjaudu sisään</Link>
+            </p>
+          </>
+        ) : !kutsukoodi ? (
+          <>
+            <h1 className="auth-title">Luo tili</h1>
+            <p className="auth-subtitle">Rekisteröityminen vaatii kutsun</p>
+            <p className="auth-switch">
+              Onko sinulla jo tili? <Link to="/kirjaudu">Kirjaudu tästä</Link>
+            </p>
+          </>
+        ) : (
+          <>
+            <h1 className="auth-title">Luo tili</h1>
+            <p className="auth-subtitle">Aloita matkasi ja seuraa kävelyjäsi</p>
 
-        {error && <div className="auth-error">{error}</div>}
+            {error && <div className="auth-error">{error}</div>}
 
-        <form onSubmit={handleSubmit} className="auth-form">
-          <label className="auth-label">
-            Käyttäjätunnus
-            <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="auth-input"
-              minLength={3}
-              maxLength={20}
-              autoComplete="username"
-              required
-            />
-          </label>
+            <form onSubmit={handleSubmit} className="auth-form">
+              <label className="auth-label">
+                Käyttäjätunnus
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className="auth-input"
+                  minLength={3}
+                  maxLength={20}
+                  autoComplete="username"
+                  required
+                />
+              </label>
 
-          <label className="auth-label">
-            Salasana
-            {/* Kentän ympärille kääre, jotta nappi saadaan sisälle */}
-            <div className="auth-input-wrap">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="auth-input auth-input-password"
-                minLength={8}
-                autoComplete="new-password"
-                required
-              />
-              <button
-                type="button"
-                className="auth-toggle"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? 'Piilota salasana' : 'Näytä salasana'}
-                title={showPassword ? 'Piilota salasana' : 'Näytä salasana'}
-              >
-                {showPassword ? (
-                  /* Silmä kiinni, viiva päällä */
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+              <label className="auth-label">
+                Salasana
+                {/* Kentän ympärille kääre, jotta nappi saadaan sisälle */}
+                <div className="auth-input-wrap">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="auth-input auth-input-password"
+                    minLength={8}
+                    autoComplete="new-password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="auth-toggle"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Piilota salasana' : 'Näytä salasana'}
+                    title={showPassword ? 'Piilota salasana' : 'Näytä salasana'}
                   >
-                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
-                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
-                    <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
-                    <line x1="1" y1="1" x2="23" y2="23" />
-                  </svg>
-                ) : (
-                  /* Silmä auki */
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                )}
+                    {showPassword ? (
+                      /* Silmä kiinni, viiva päällä */
+                      <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                        <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+                        <line x1="1" y1="1" x2="23" y2="23" />
+                      </svg>
+                    ) : (
+                      /* Silmä auki */
+                      <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+              </label>
+
+              <p className="auth-hint">
+                Vähintään 8 merkkiä, iso ja pieni kirjain sekä numero
+              </p>
+
+              <button type="submit" className="auth-submit" disabled={loading}>
+                {loading ? 'Rekisteröidään...' : 'Rekisteröidy'}
               </button>
-            </div>
-          </label>
+            </form>
 
-          <p className="auth-hint">
-            Vähintään 8 merkkiä, iso ja pieni kirjain sekä numero
-          </p>
-
-          <button type="submit" className="auth-submit" disabled={loading}>
-            {loading ? 'Rekisteröidään...' : 'Rekisteröidy'}
-          </button>
-        </form>
-
-        <p className="auth-switch">
-          Onko sinulla jo tili? <Link to="/kirjaudu">Kirjaudu tästä</Link>
-        </p>
+            <p className="auth-switch">
+              Onko sinulla jo tili? <Link to="/kirjaudu">Kirjaudu tästä</Link>
+            </p>
+          </>
+        )}
 
         <p className="legal-links">
           <button type="button" onClick={() => setAvoinLaki('terms')}>

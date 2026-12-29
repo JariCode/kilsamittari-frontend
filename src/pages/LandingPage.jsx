@@ -29,14 +29,10 @@ function LandingPage() {
         </p>
 
         <div className="landing-buttons">
-          <Link to="/rekisteroidy" className="btn btn-primary">
-            Aloita nyt
+          <Link to="/kirjaudu" className="btn btn-primary">
+            Kirjaudu sisään
           </Link>
         </div>
-
-        <p className="landing-login-hint">
-          Onko sinulla jo tili? <Link to="/kirjaudu">Kirjaudu sisään</Link>
-        </p>
 
         {/* Ominaisuudet */}
         <div className="landing-features">

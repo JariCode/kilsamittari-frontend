@@ -137,28 +137,8 @@
   gap: 1rem;
   justify-content: center;
   flex-wrap: wrap;
-  margin-bottom: 1.25rem;
-  animation: fadeUp 0.6s ease-out 0.3s both;
-}
-
-/* Kirjautumislinkki päänapin alla */
-.landing-login-hint {
-  color: var(--vari-teksti-harmaa);
-  font-size: 0.95rem;
   margin-bottom: 4rem;
-  animation: fadeUp 0.6s ease-out 0.35s both;
-}
-
-.landing-login-hint a {
-  color: var(--vari-korostus-vaalea);
-  text-decoration: none;
-  font-weight: 600;
-  transition: color 0.2s ease;
-}
-
-.landing-login-hint a:hover {
-  color: var(--vari-korostus);
-  text-decoration: underline;
+  animation: fadeUp 0.6s ease-out 0.3s both;
 }
 
 .btn {

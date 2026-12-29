@@ -16,7 +16,7 @@ function TermsModal({ onClose }) {
         </button>
 
         <h2 className="legal-title">Käyttöehdot</h2>
-        <p className="legal-updated">Päivitetty 28.7.2026</p>
+        <p className="legal-updated">Päivitetty 29.12.2026</p>
 
         <div className="legal-content">
           <h3>Palvelun kuvaus</h3>
@@ -28,6 +28,8 @@ function TermsModal({ onClose }) {
 
           <h3>Käyttäjätili</h3>
           <p>
+            Tilin voi luoda vain ylläpitäjän lähettämällä kutsulinkillä.
+            Linkki toimii kerran ja on voimassa 24 tuntia.
             Käyttäjätili on henkilökohtainen. Olet vastuussa tunnuksesi ja
             salasanasi säilyttämisestä. Älä luovuta tunnuksiasi tai
             tuontiavaintasi ulkopuolisille.
@@ -45,7 +47,8 @@ function TermsModal({ onClose }) {
             Pitkään käyttämättömät tilit voidaan poistaa. Käyttämättömänä
             pidetään tiliä, johon ei ole kirjauduttu neljään kuukauteen.
             Palvelussa ei ole salasanan palautusta, joten jos unohdat
-            salasanasi, sinun tulee luoda uusi tili.
+            salasanasi, tarvitset ylläpitäjältä uuden kutsulinkin uuden tilin
+            luomista varten.
           </p>
 
           <h3>Tilin poisto</h3>

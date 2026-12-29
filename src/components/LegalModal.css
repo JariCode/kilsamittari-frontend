@@ -82,10 +82,17 @@
   margin-bottom: 0.4rem;
 }
 
-.legal-content p {
+.legal-content p,
+.legal-content ul {
   color: var(--vari-teksti-himmea);
   font-size: 0.92rem;
   line-height: 1.6;
+}
+
+/* Yhteinen nollaus poistaa sisennyksen, palautetaan se luetteloille */
+.legal-content ul {
+  padding-left: 1.25rem;
+  margin: 0.4rem 0;
 }
 
 /* Linkit sivujen alareunassa */
