@@ -57,6 +57,16 @@ body {
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
+/* Edgen omat painikkeet piilotetaan salasanakentistä, sovelluksella on oma silmäpainike */
+/* Säännöt ovat erikseen, koska selain hylkää yhteisen säännön jos se ei tunne toista valitsinta */
+input[type='password']::-ms-reveal {
+  display: none;
+}
+
+input[type='password']::-ms-clear {
+  display: none;
+}
+
 /* Latausanimaatio suojatuille reiteille */
 .route-loading {
   min-height: 100vh;
