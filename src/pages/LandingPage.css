@@ -7,7 +7,7 @@
   justify-content: center;
   background: var(--tausta-gradientti);
   overflow: hidden;
-  padding: 4rem 1.5rem;
+  padding: calc(4rem + var(--turva-yla)) calc(1.5rem + var(--turva-oikea)) calc(4rem + var(--turva-ala)) calc(1.5rem + var(--turva-vasen));
 }
 
 /* Taustan pehmeät hehkut */
@@ -283,7 +283,7 @@
 /* Puhelin */
 @media (max-width: 640px) {
   .landing {
-    padding: 3rem 1.25rem;
+    padding: calc(3rem + var(--turva-yla)) calc(1.25rem + var(--turva-oikea)) calc(3rem + var(--turva-ala)) calc(1.25rem + var(--turva-vasen));
   }
 
   .trophy-line {

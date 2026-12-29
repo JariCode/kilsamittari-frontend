@@ -2,6 +2,18 @@
 const API_URL = import.meta.env.VITE_API_URL;
 let csrfTokenPromise;
 
+// Hakee palvelimelta ja erottaa verkkovirheen palvelimen antamasta virheestä
+// Selaimen oma virheviesti on englanniksi, joten se korvataan
+async function haePalvelimelta(osoite, asetukset) {
+  try {
+    return await fetch(osoite, asetukset);
+  } catch {
+    const virhe = new Error('Palvelimeen ei saada yhteyttä. Tarkista verkkoyhteys.');
+    virhe.verkkovirhe = true;
+    throw virhe;
+  }
+}
+
 async function apiFetch(endpoint, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
   const muuttaaTilaa = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
@@ -9,7 +21,7 @@ async function apiFetch(endpoint, options = {}) {
 
   if (muuttaaTilaa) {
     if (!csrfTokenPromise) {
-      csrfTokenPromise = fetch(`${API_URL}/api/csrf-token`, {
+      csrfTokenPromise = haePalvelimelta(`${API_URL}/api/csrf-token`, {
         credentials: 'include'
       })
         .then(async (res) => {
@@ -43,7 +55,7 @@ async function apiFetch(endpoint, options = {}) {
     headers['X-CSRF-Token'] = csrfToken;
   }
 
-  const res = await fetch(`${API_URL}${endpoint}`, {
+  const res = await haePalvelimelta(`${API_URL}${endpoint}`, {
     credentials: 'include',
     ...options,
     method,

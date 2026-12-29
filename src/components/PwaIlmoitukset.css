@@ -1,0 +1,62 @@
+/* Verkko- ja versioilmoitukset näytön alareunassa, kaikkien ikkunoiden päällä */
+.pwa-ilmoitukset {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1rem + var(--turva-ala));
+  transform: translateX(-50%);
+  width: min(460px, calc(100% - 2rem - var(--turva-vasen) - var(--turva-oikea)));
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  z-index: 200;
+}
+
+.pwa-ilmoitus {
+  background: #16233b;
+  border: 1px solid var(--korostus-reuna);
+  border-radius: var(--pyoristys);
+  padding: 0.9rem 1.1rem;
+  color: var(--vari-teksti);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+/* Verkon puuttuminen erottuu keltaisella */
+.pwa-ilmoitus-verkko {
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fbbf24;
+}
+
+.pwa-toiminnot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+}
+
+.pwa-toiminnot button {
+  border-radius: var(--pyoristys-pilleri);
+  padding: 0.6rem 1.2rem;
+  font-size: 0.88rem;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pwa-toiminnot button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pwa-myohemmin {
+  background: var(--pinta-02);
+  border: 1px solid var(--reuna);
+  color: var(--vari-teksti-himmea);
+}
+
+.pwa-paivita {
+  background: linear-gradient(120deg, var(--vari-korostus) 0%, var(--vari-korostus-tumma) 100%);
+  border: none;
+  color: #052e16;
+}

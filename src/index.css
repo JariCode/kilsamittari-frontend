@@ -39,6 +39,12 @@
 
   /* Taustan gradientti, sama joka sivulla */
   --tausta-gradientti: radial-gradient(ellipse at top, #16233b 0%, #0b1120 55%, #070b14 100%);
+
+  /* Puhelimen loven ja alapalkin vaatima tila, muilla laitteilla nolla */
+  --turva-yla: env(safe-area-inset-top, 0px);
+  --turva-oikea: env(safe-area-inset-right, 0px);
+  --turva-ala: env(safe-area-inset-bottom, 0px);
+  --turva-vasen: env(safe-area-inset-left, 0px);
 }
 
 * {
@@ -75,6 +81,32 @@ body {
   }
 }
 
+/* Näkymä kun kirjautumista ei voida tarkistaa ilman verkkoa */
+.route-offline {
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.route-offline-title {
+  color: var(--vari-teksti);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.route-offline-button {
+  background: linear-gradient(120deg, var(--vari-korostus) 0%, var(--vari-korostus-tumma) 100%);
+  color: #052e16;
+  border: none;
+  border-radius: var(--pyoristys-pilleri);
+  padding: 0.8rem 1.6rem;
+  font-size: 0.95rem;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 /*-------------------------------------------------------------------------------------
 /* Jaetut sivupohjan ja yläpalkin tyylit, kaytossa admin-, diary- ja profiilisivuilla
 --------------------------------------------------------------------------------------*/
@@ -84,6 +116,7 @@ body {
 .profile {
   position: relative;
   min-height: 100vh;
+  padding: var(--turva-yla) var(--turva-oikea) var(--turva-ala) var(--turva-vasen);
   background: var(--tausta-gradientti);
   overflow-x: hidden;
 }

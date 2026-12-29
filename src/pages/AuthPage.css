@@ -7,7 +7,7 @@
   justify-content: center;
   background: var(--tausta-gradientti);
   overflow: hidden;
-  padding: 2rem 1.5rem;
+  padding: calc(2rem + var(--turva-yla)) calc(1.5rem + var(--turva-oikea)) calc(2rem + var(--turva-ala)) calc(1.5rem + var(--turva-vasen));
 }
 
 /* Taustan pehmeät hehkut */

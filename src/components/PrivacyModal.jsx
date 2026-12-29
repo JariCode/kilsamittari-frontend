@@ -95,6 +95,13 @@ function PrivacyModal({ onClose }) {
             asettamisestaan. Evästeitä ei käytetä seurantaan, profilointiin
             tai mainontaan. Sivustolla ei ole seuranta- eikä mainosevästeitä.
           </p>
+          <p>
+            Lisäksi palvelu tallentaa selaimesi välimuistiin sovelluksen omia
+            tiedostoja, kuten ulkoasun ja kuvakkeet, jotta sovellus avautuu
+            nopeasti ja sen voi asentaa laitteelle. Välimuistiin ei tallenneta
+            henkilötietoja eikä kävelymerkintöjä. Voit tyhjentää sen selaimen
+            asetuksista tai poistamalla sovelluksen.
+          </p>
 
           <h3>Tietojen säilytysaika</h3>
           <p>
