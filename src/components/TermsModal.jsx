@@ -66,8 +66,8 @@ function TermsModal({ onClose }) {
 
           <h3>Muutokset ehtoihin</h3>
           <p>
-            Ylläpitäjä voi päivittää käyttöehtoja tarvittaessa. Suosittelemme
-            tarkistamaan ehdot säännöllisesti.
+            Ylläpitäjä voi päivittää käyttöehtoja tarvittaessa. Ehdot
+            kannattaa tarkistaa säännöllisesti.
           </p>
 
           <h3>Sovellettava laki</h3>

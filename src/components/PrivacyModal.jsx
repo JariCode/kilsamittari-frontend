@@ -35,18 +35,18 @@ function PrivacyModal({ onClose }) {
           <p>
             Käyttäjätunnus ja salasana suojattuna, ei koskaan selkokielisenä.
             Kävelymerkinnät eli päivämäärät ja kilometrit. Jos otat käyttöön
-            Terveys-tuonnin, tallennamme Terveys-sovelluksesta tuodut
-            kävelytiedot samalla tavalla, sekä tuontiavaimen suojattuna.
-            Tuoduista kävelyistä tallennamme myös treenin tarkan alkuajan,
-            jotta sama kävely ei tallennu kahdesti. Lisäksi tallennamme tilisi
-            luontiajan, roolisi (käyttäjä tai ylläpitäjä) ja viimeisimmän
-            kirjautumisaikasi.
+            Terveys-tuonnin, Terveys-sovelluksesta tuodut kävelytiedot
+            tallennetaan samalla tavalla, ja tuontiavain tallennetaan
+            suojattuna. Tuoduista kävelyistä tallennetaan myös treenin tarkka
+            alkuaika, jotta sama kävely ei tallennu kahdesti. Lisäksi
+            tallennetaan tilisi luontiaika, roolisi (käyttäjä tai ylläpitäjä)
+            ja viimeisin kirjautumisaikasi.
           </p>
           <p>
             Tilin voi luoda vain ylläpitäjän lähettämällä kutsulinkillä, joka
-            toimii kerran ja on voimassa 24 tuntia. Kutsusta tallennetaan
-            koodin tiiviste sekä luonti-, vanhenemis- ja käyttöaika. Kutsutun
-            nimeä tai sähköpostiosoitetta ei tallenneta kutsuun.
+            toimii kerran ja on voimassa 24 tuntia. Kutsusta tallennetaan vain
+            sen voimassaoloon ja käyttöön liittyvät tiedot, ei kutsutun nimeä
+            tai sähköpostiosoitetta.
           </p>
 
           <h3>Käsittelyn peruste</h3>
@@ -59,7 +59,8 @@ function PrivacyModal({ onClose }) {
           <p>
             Tietoja ei käytetä mainontaan eikä niitä luovuteta ulkopuolisille
             heidän omiin tarkoituksiinsa. Palvelun toteutukseen käytetään
-            palveluntarjoajia, jotka käsittelevät tietoja puolestamme:
+            palveluntarjoajia, jotka käsittelevät tietoja rekisterinpitäjän
+            puolesta:
           </p>
           <ul>
             <li>Domainhotelli: verkkosivut, Suomi</li>
@@ -67,11 +68,10 @@ function PrivacyModal({ onClose }) {
             <li>MongoDB Atlas: tietokanta, palvelimet Ruotsissa (EU)</li>
           </ul>
           <p>
-            Palveluntarjoajien kautta henkilötietoja voidaan käsitellä myös EU-
-            ja ETA-alueen ulkopuolella. Siirroissa noudatetaan
-            palveluntarjoajien tietosuojaehtoja ja siirtoperusteita, kuten EU:n
-            vakiosopimuslausekkeita tai EU:n ja Yhdysvaltojen
-            tietosuojakehystä (Data Privacy Framework).
+            Palveluntarjoajat voivat käsitellä tietoja myös EU- ja ETA-alueen
+            ulkopuolella. Silloin tiedot suojataan EU:n hyväksymillä tavoilla,
+            kuten vakiosopimuslausekkeilla tai EU:n ja Yhdysvaltojen
+            tietosuojakehyksellä.
           </p>
 
           <h3>Loki</h3>
@@ -86,21 +86,24 @@ function PrivacyModal({ onClose }) {
             suojaaminen väärinkäytöksiltä. Lokitiedot
             poistetaan automaattisesti, kun ne ovat 12 kuukautta vanhoja.
           </p>
+          <p>
+            Palvelun suojaamiseen väärinkäytöksiltä käytetään myös
+            IP-osoitetta. Sitä ei tallenneta palvelun omaan lokiin, mutta se
+            voi näkyä palveluntarjoajien lokeissa niiden omien säilytysaikojen
+            ajan.
+          </p>
 
           <h3>Evästeet</h3>
           <p>
-            Palvelu käyttää kahta välttämätöntä teknistä evästettä. Toinen
-            pitää sinut kirjautuneena ja toinen suojaa palvelun toimintoja
-            väärinkäytöksiltä. Kumpikin on voimassa enintään 7 päivää
-            asettamisestaan. Evästeitä ei käytetä seurantaan, profilointiin
-            tai mainontaan. Sivustolla ei ole seuranta- eikä mainosevästeitä.
+            Palvelu käyttää vain välttämättömiä evästeitä, jotka pitävät sinut
+            kirjautuneena ja suojaavat palvelua väärinkäytöksiltä. Ne ovat
+            voimassa enintään 7 päivää. Evästeitä ei käytetä seurantaan tai
+            mainontaan.
           </p>
           <p>
-            Lisäksi palvelu tallentaa selaimesi välimuistiin sovelluksen omia
-            tiedostoja, kuten ulkoasun ja kuvakkeet, jotta sovellus avautuu
-            nopeasti ja sen voi asentaa laitteelle. Välimuistiin ei tallenneta
-            henkilötietoja eikä kävelymerkintöjä. Voit tyhjentää sen selaimen
-            asetuksista tai poistamalla sovelluksen.
+            Laitteellesi tallennetaan myös sovelluksen omia tiedostoja, kuten
+            kuvakkeet, jotta sovellus avautuu nopeasti. Niissä ei ole
+            henkilötietojasi eikä kävelymerkintöjäsi.
           </p>
 
           <h3>Tietojen säilytysaika</h3>
