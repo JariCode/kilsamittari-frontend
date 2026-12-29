@@ -77,10 +77,7 @@ function PwaIlmoitukset() {
 
       {uusiVersio && (
         <div className="pwa-ilmoitus">
-          <p>
-            Uusi versio on saatavilla. Tallenna keskeneräinen kirjaus ennen
-            päivitystä.
-          </p>
+          <p>Uusi versio on saatavilla.</p>
           <div className="pwa-toiminnot">
             <button
               type="button"
