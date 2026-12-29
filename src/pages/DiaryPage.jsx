@@ -13,9 +13,8 @@ const HAUN_AIKARAJA = 75000;
 const PALUUN_VALI = 30000;
 // Vedon suunta päätellään vasta tämän matkan jälkeen, jotta napautus ei häiriinny
 const VEDON_ALKU = 5;
-// Latausmerkin matka, josta haku käynnistyy, ja matkan yläraja
-const VEDON_RAJA = 60;
-const VEDON_ENIMMAIS = 80;
+// Vedon pituus, josta haku käynnistyy
+const VEDON_RAJA = 120;
 
 // Muotoilee päivämäärän muotoon VVVV-KK-PP paikallisesta ajasta
 function muotoilePaiva(pvm) {
@@ -44,9 +43,8 @@ function voiVetaa(kohde) {
 }
 
 // Päivittää tiedot, kun asennetussa sovelluksessa vedetään sivua alas
-// Oma komponentti, jotta veto ei piirrä koko päiväkirjaa uudelleen
-function VetoPaivitys({ alue, paivita }) {
-  const [matka, setMatka] = useState(0);
+// Palauttaa tiedon siitä, onko vedolla aloitettu haku kesken
+function useVetoPaivitys(alue, paivita) {
   const [haetaan, setHaetaan] = useState(false);
 
   useEffect(() => {
@@ -64,7 +62,6 @@ function VetoPaivitys({ alue, paivita }) {
       alku = null;
       vedetaan = false;
       vedettyMatka = 0;
-      setMatka(0);
     }
 
     function aloita(e) {
@@ -101,8 +98,7 @@ function VetoPaivitys({ alue, paivita }) {
         e.preventDefault();
       }
 
-      vedettyMatka = Math.min(VEDON_ENIMMAIS, Math.max(0, alas / 2));
-      setMatka(vedettyMatka);
+      vedettyMatka = alas;
     }
 
     async function paata() {
@@ -134,24 +130,7 @@ function VetoPaivitys({ alue, paivita }) {
     };
   }, [alue, paivita]);
 
-  if (!haetaan && matka === 0) {
-    return null;
-  }
-
-  return (
-    <div
-      className={`diary-refresh${haetaan ? '' : ' diary-refresh-pull'}`}
-      style={haetaan ? undefined : {
-        opacity: Math.min(1, matka / VEDON_RAJA),
-        transform: `translateY(${matka - VEDON_RAJA}px)`
-      }}
-      role="status"
-      aria-label={haetaan ? 'Päivitetään tietoja' : undefined}
-    >
-      {/* Sama latausrengas kuin suojatuilla reiteillä */}
-      <div className="route-spinner" />
-    </div>
-  );
+  return haetaan;
 }
 
 function DiaryPage() {
@@ -241,6 +220,8 @@ function DiaryPage() {
       setVirhe(err.message);
     }
   }, [haePaivitys]);
+
+  const vetoKesken = useVetoPaivitys(sivuRef, paivitaVedolla);
 
   // Haetaan käyttäjän tiedot ja merkinnät sivun latautuessa
   useEffect(() => {
@@ -450,8 +431,13 @@ function DiaryPage() {
   ), [valittuPaiva, tanaan]);
 
   return (
-    <div className="diary" ref={sivuRef}>
-      <VetoPaivitys alue={sivuRef} paivita={paivitaVedolla} />
+    <div className={`diary${vetoKesken ? ' diary-refreshing' : ''}`} ref={sivuRef}>
+      {/* Sama latausnäkymä kuin suojatuilla reiteillä, sisältö on piilossa vedon haun ajan */}
+      {vetoKesken && (
+        <div className="route-loading diary-refresh" role="status" aria-label="Päivitetään tietoja">
+          <div className="route-spinner" />
+        </div>
+      )}
 
       {/* Taustan hehkut */}
       <div className="diary-glow diary-glow-1" />

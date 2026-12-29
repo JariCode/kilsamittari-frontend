@@ -14,32 +14,19 @@
   left: -120px;
 }
 
-/* Pieni latausmerkki sivun yläreunassa, kun tietoja päivitetään vetämällä */
+/* Sisältö piilotetaan vedon haun ajaksi, mutta kirjaus ja vieritykset säilyvät */
+.diary-refreshing {
+  visibility: hidden;
+}
+
+/* Latausnäkymä koko ruudun päällä, ulkoasu tulee luokasta route-loading */
 .diary-refresh {
   position: fixed;
-  top: calc(0.75rem + var(--turva-yla));
-  left: calc(50% - 20px);
-  z-index: 5;
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #16233b;
-  border: 1px solid var(--korostus-reuna);
-  border-radius: 50%;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-  pointer-events: none;
-}
-
-.diary-refresh .route-spinner {
-  width: 22px;
-  height: 22px;
-}
-
-/* Rengas pyörii vasta haun aikana */
-.diary-refresh-pull .route-spinner {
-  animation-play-state: paused;
+  top: 0;
+  left: 0;
+  right: 0;
+  visibility: visible;
+  touch-action: none;
 }
 
 /* Järjestelmän oma vetopäivitys lataisi sivun ja hukkaisi keskeneräisen kirjauksen */
